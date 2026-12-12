@@ -3,6 +3,7 @@ const KEY = 'agenda_pedidos_v1';
 const ESTADOS = ['pendiente', 'en proceso', 'listo', 'entregado'];
 const ETQ = { 'pendiente': 'Pendiente', 'en proceso': 'En proceso', 'listo': 'Listo', 'entregado': 'Entregado' };
 const MAX_FOTOS = 4;
+const VERSION = 10;
 const $ = id => document.getElementById(id);
 const app = $('app'), barra = $('barra'), modal = $('modal');
 
@@ -133,7 +134,7 @@ function lista() {
 }
 
 function menuMas() {
-  ventana(gato(1) + '<p>Más opciones</p>', [
+  ventana(gato(1) + '<p>Más opciones<br><small>Versión ' + VERSION + '</small></p>', [
     { t: ic('cal') + 'Calendario de entregas', cls: 'chico', fn: () => calendario() },
     { t: ic('chart') + 'Resumen del mes', cls: 'chico', fn: () => resumen() },
     { t: ic('down') + 'Guardar copia de respaldo', cls: 'gris chico', fn: exportar },
