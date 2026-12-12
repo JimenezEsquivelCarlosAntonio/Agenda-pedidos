@@ -65,10 +65,25 @@ function cuando(p) {
 function ordenar(a, b) { return (a.entrega || '9999').localeCompare(b.entrega || '9999'); }
 
 /* ---------- Ventanas ---------- */
+/* Botón "Atrás" del dispositivo: cada pantalla interna y cada ventana usan una entrada del historial */
+let hondo = false, mPush = false, ignorar = 0, luego = null;
+if (history.state) history.replaceState(null, '');
+function enSub() { if (!hondo) { history.pushState({ s: 1 }, ''); hondo = true; } }
+function enRaiz() { if (hondo) { hondo = false; ignorar++; history.back(); } }
+function cerrarModal(fn) {
+  modal.hidden = true;
+  if (mPush) { mPush = false; luego = fn || null; ignorar++; history.back(); } else if (fn) fn();
+}
+window.addEventListener('popstate', () => {
+  if (ignorar > 0) { ignorar--; const f = luego; luego = null; if (f) f(); return; }
+  if (!modal.hidden) { modal.hidden = true; mPush = false; return; }
+  if (hondo) { hondo = false; const a = $('atras'); if (a) a.click(); else lista(); }
+});
 function ventana(html, botones) { // botones: [{t, cls, fn}]
   modal.hidden = false;
   modal.innerHTML = '<div class="m">' + html + botones.map((b, i) => '<button class="btn ' + (b.cls || '') + '" data-i="' + i + '">' + b.t + '</button>').join('') + '</div>';
-  modal.querySelectorAll('button').forEach(bt => bt.onclick = () => { modal.hidden = true; const f = botones[bt.dataset.i].fn; if (f) f(); });
+  if (!mPush) { history.pushState({ m: 1 }, ''); mPush = true; }
+  modal.querySelectorAll('button').forEach(bt => bt.onclick = () => cerrarModal(botones[bt.dataset.i].fn));
 }
 function avisar(texto, botones) { ventana(gato(1) + '<p>' + texto + '</p>', botones); }
 
@@ -84,6 +99,7 @@ function enlazar(ret) { app.querySelectorAll('[data-id]').forEach(b => b.onclick
 
 /* ---------- Lista principal ---------- */
 function lista() {
+  enRaiz();
   barra.innerHTML = gato(1) + '<h1>Mis pedidos</h1><button id="mas">' + ic('menu') + 'Más</button>';
   const act = pedidos.filter(activo);
   const prox = act.filter(p => { const d = dias(p.entrega); return d !== null && d <= 7; }).length;
@@ -147,6 +163,7 @@ function saludoDelDia() {
 
 /* ---------- Formulario ---------- */
 function formulario(id, ret) {
+  enSub();
   ret = ret || lista;
   const p = pedidos.find(x => x.id === id) || { nombre: '', telefono: '', trabajo: '', notas: '', pedido: hoyISO(), entrega: '', total: '', estado: 'pendiente', pagos: [], fotos: [] };
   barra.innerHTML = '<button id="atras">' + ic('back') + 'Volver</button><h1>' + (id ? 'Editar pedido' : 'Nuevo pedido') + '</h1>';
@@ -187,6 +204,7 @@ function detalle(id, ret) {
   ret = ret || lista;
   const p = pedidos.find(x => x.id === id);
   if (!p) return ret();
+  enSub();
   const w = cuando(p), tel = (p.telefono || '').replace(/[^\d+]/g, '');
   const bien = p.total > 0 && saldo(p) === 0;
   barra.innerHTML = '<button id="atras">' + ic('back') + 'Volver</button><h1>Pedido</h1>';
@@ -296,6 +314,7 @@ function whatsapp(p) {
 
 /* ---------- Calendario ---------- */
 function calendario() {
+  enSub();
   const hoy = new Date();
   if (!calMes) calMes = { y: hoy.getFullYear(), m: hoy.getMonth() };
   if (!calSel) calSel = hoyISO();
@@ -331,6 +350,7 @@ function calendario() {
 
 /* ---------- Resumen del mes ---------- */
 function resumen() {
+  enSub();
   const hoy = new Date();
   if (!resMes) resMes = { y: hoy.getFullYear(), m: hoy.getMonth() };
   const { y, m } = resMes, ym = y + '-' + String(m + 1).padStart(2, '0');
